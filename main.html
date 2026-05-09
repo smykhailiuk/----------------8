@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Slow Heart Particles</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="heart"></canvas>
+
+<script>
+    const canvas = document.getElementById('heart');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = [];
+    let currentT = 0; 
+    const speedOfDrawing = 0.015; // Чим менше число, тим повільніше малюється контур
+
+    function getHeartPoint(t) {
+        return {
+            x: 16 * Math.pow(Math.sin(t), 3),
+            y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+        };
+    }
+
+    class Particle {
+        constructor(t) {
+            const point = getHeartPoint(t);
+            // Вилітають трохи збоку від центру для природності
+            this.x = canvas.width / 2 + (Math.random() - 0.5) * 20;
+            this.y = canvas.height / 2 + (Math.random() - 0.5) * 20;
+            
+            // Кінцева позиція з невеликим випадковим розкидом (ефект пилу)
+            const spread = 10; 
+            this.targetX = canvas.width / 2 + point.x * 15 + (Math.random() - 0.5) * spread;
+            this.targetY = canvas.height / 2 + point.y * 15 + (Math.random() - 0.5) * spread;
+            
+            this.speed = Math.random() * 0.02 + 0.01; // Дуже повільний рух
+            this.size = Math.random() * 1.5 + 0.5;
+            this.alpha = 0;
+        }
+
+        update() {
+            this.x += (this.targetX - this.x) * this.speed;
+            this.y += (this.targetY - this.y) * this.speed;
+            
+            if (this.alpha < 0.8) this.alpha += 0.01;
+        }
+
+        draw() {
+            ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function animate() {
+        // Темний фон з дуже слабким очищенням для гарного шлейфу
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.03)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Поступове створення контуру
+        if (currentT < Math.PI * 2) {
+            // Додаємо лише по 2 частинки за кадр для повільного ефекту
+            for (let i = 0; i < 2; i++) {
+                particles.push(new Particle(currentT));
+                currentT += speedOfDrawing;
+            }
+        }
+
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    });
+
+    animate();
+</script>
+
+</body>
+</html>
